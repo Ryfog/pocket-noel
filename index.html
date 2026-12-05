@@ -8,79 +8,80 @@
 <meta name="theme-color" content="#0d1b2a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230f380f'/%3E%3Crect x='3' y='6' width='10' height='8' fill='%239bbc0f'/%3E%3Crect x='7' y='6' width='2' height='8' fill='%23306230'/%3E%3Crect x='3' y='9' width='10' height='2' fill='%23306230'/%3E%3Cpath d='M5 3h2v3H5zM9 3h2v3H9z' fill='%238bac0f'/%3E%3C/svg%3E">
 <style>
-  :root { --coque: #cdc8c0; --coque-ombre: #a9a39a; --cadre: #5d5f73; --rouge: #b3203f; --rouge-fonce: #7d1029; --vert: #9bbc0f; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
-  body { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px;
-    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #e8eef5; overflow: hidden; user-select: none; touch-action: manipulation;
-    background: radial-gradient(ellipse at 50% 0%, #1f3a5c, #0d1b2a 65%, #08111c); }
-  /* neige en fond de page */
-  body::before, body::after { content: ""; position: fixed; inset: -200px 0 0; pointer-events: none; z-index: 0;
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; overflow: hidden;
+    font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; color: #e8eef5; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    background: #0d1b2a; background: radial-gradient(ellipse at 50% 0%, #1f3a5c, #0d1b2a 65%, #08111c); }
+  .neige { position: fixed; left: 0; right: 0; top: -220px; bottom: 0; pointer-events: none; z-index: 0; opacity: .5;
     background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(1.5px 1.5px at 80px 120px, #fff, transparent), radial-gradient(2.5px 2.5px at 150px 60px, #fff, transparent),
       radial-gradient(1.5px 1.5px at 200px 180px, #fff, transparent), radial-gradient(2px 2px at 260px 90px, #fff, transparent);
-    background-size: 300px 220px; opacity: .55; animation: neige 14s linear infinite; }
-  body::after { background-size: 420px 300px; opacity: .3; animation-duration: 22s; }
-  @keyframes neige { to { transform: translateY(220px); } }
+    background-size: 300px 220px; animation: neige 14s linear infinite; }
+  .neige.n2 { background-size: 420px 300px; opacity: .3; animation-duration: 22s; }
+  @keyframes neige { from { transform: translateY(0); } to { transform: translateY(220px); } }
 
-  .console { position: relative; z-index: 1; width: min(92vw, 380px, calc((100vh - 70px) * .6)); aspect-ratio: 90 / 150; border-radius: 16px 16px 64px 16px;
-    background: linear-gradient(160deg, #dcd7cf, var(--coque) 45%, #bdb7ae); box-shadow: inset -6px -8px 0 var(--coque-ombre), inset 3px 3px 0 #ece8e2, 0 24px 50px rgba(0, 0, 0, .55);
-    padding: 7% 7% 0; display: flex; flex-direction: column; }
-  .rainure { position: absolute; top: 3.2%; left: 5%; right: 5%; height: 1px; background: #a59f96; box-shadow: 0 1px 0 #eee8e0; }
-  .rainure.d { left: auto; right: 5%; width: 4%; top: 0; height: 3.2%; }
-  .cadre-ecran { position: relative; margin-top: 5%; background: var(--cadre); border-radius: 10px 10px 42px 10px; padding: 8% 13% 4%; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .45); }
-  .led { position: absolute; left: 4.5%; top: 41%; width: 3.2%; aspect-ratio: 1; border-radius: 50%; background: #3a0b12; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
-  .led.on { background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b, inset 0 -1px 1px rgba(0, 0, 0, .3); }
-  .pile { position: absolute; left: 2.6%; top: 48%; font-size: clamp(6px, 1.9vw, 8px); color: #b9bbcf; letter-spacing: .08em; }
-  .bandeau { position: absolute; left: 6%; right: 6%; top: 3.2%; display: flex; align-items: center; gap: 6px; font-size: clamp(6px, 2vw, 8.5px); color: #c9cbe0; letter-spacing: .12em; }
-  .bandeau i { flex: 1; height: 2px; background: linear-gradient(#a8203f 0 50%, #2f7a3a 50%); border-radius: 1px; }
-  .fenetre { position: relative; aspect-ratio: 160 / 144; background: var(--vert); box-shadow: inset 0 0 0 2px #2a2c3a, inset 0 0 18px rgba(15, 56, 15, .35); overflow: hidden; }
-  .fenetre canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
-  .fenetre::after { content: ""; position: absolute; inset: 0; pointer-events: none;   /* trame LCD */
-    background: repeating-linear-gradient(0deg, rgba(15, 56, 15, .10) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(15, 56, 15, .08) 0 1px, transparent 1px 3px); }
-  .houx { position: absolute; right: 3.5%; bottom: 7%; width: 9%; }
-  .marque { margin: 5% 0 0 2%; font: italic 800 clamp(15px, 5.4vw, 21px)/1 "Trebuchet MS", sans-serif; color: #2f3a8a; letter-spacing: .02em; }
-  .marque b { color: var(--rouge); font-style: normal; }
-  .commandes { position: relative; flex: 1; }
-  button { font: inherit; border: 0; padding: 0; cursor: pointer; touch-action: none; }
-  .croix { position: absolute; left: 2%; top: 14%; width: 33%; aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); }
-  .croix button, .croix span { background: #2b2b33; box-shadow: inset 0 -3px 0 #14141a, 0 2px 0 rgba(0, 0, 0, .25); }
-  .croix span { grid-area: 2 / 2; }
-  .croix [data-k=haut] { grid-area: 1 / 2; border-radius: 4px 4px 0 0; } .croix [data-k=bas] { grid-area: 3 / 2; border-radius: 0 0 4px 4px; }
-  .croix [data-k=gauche] { grid-area: 2 / 1; border-radius: 4px 0 0 4px; } .croix [data-k=droite] { grid-area: 2 / 3; border-radius: 0 4px 4px 0; }
-  .croix button.appuye, .ab button.appuye, .options button.appuye { transform: translateY(2px); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .4); filter: brightness(.9); }
-  .ab { position: absolute; right: 1%; top: 10%; width: 44%; height: 34%; transform: rotate(-25deg); }
-  .ab button { position: absolute; width: 40%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d8385a, var(--rouge) 55%, var(--rouge-fonce));
-    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3), 0 3px 0 rgba(0, 0, 0, .25); color: transparent; }
-  .ab .b { left: 2%; top: 38%; } .ab .a { right: 2%; top: 8%; }
-  .ab label { position: absolute; font: 700 clamp(9px, 3vw, 13px)/1 "Trebuchet MS", sans-serif; color: #2f3a8a; letter-spacing: .04em; pointer-events: none; }
-  .ab .lb { left: 16%; top: 100%; } .ab .la { right: 16%; top: 70%; }
-  .options { position: absolute; left: 26%; top: 62%; display: flex; gap: 10%; width: 48%; transform: rotate(-25deg); }
-  .options div { flex: 1; text-align: center; }
-  .options button { width: 100%; height: clamp(9px, 2.8vw, 12px); border-radius: 8px; background: #8d8a93; box-shadow: inset 0 -2px 0 #6b6871, 0 1px 0 rgba(0, 0, 0, .2); }
-  .options label { display: block; margin-top: 4px; font: 700 clamp(7px, 2.1vw, 9px)/1 "Trebuchet MS", sans-serif; color: #2f3a8a; letter-spacing: .08em; }
-  .haut-parleur { position: absolute; right: 4%; bottom: 6%; width: 26%; height: 22%; display: flex; gap: 11%; transform: rotate(-30deg); pointer-events: none; }
-  .haut-parleur i { flex: 1; border-radius: 4px; background: #a8a299; box-shadow: inset 1px 2px 2px rgba(0, 0, 0, .35); }
-  .aide { position: relative; z-index: 1; margin: 0; max-width: 420px; text-align: center; font-size: 13px; line-height: 1.5; color: #b9c8d8; }
+  /* la place occupée à l'écran (la console est agrandie par transform, qui ne compte pas dans la mise en page) */
+  .scene { position: relative; z-index: 1; width: 360px; height: 600px; flex: none; }
+  .console { position: absolute; left: 0; top: 0; width: 360px; height: 600px; transform-origin: 0 0; border-radius: 16px 16px 64px 16px;
+    background: #cdc8c0; background: linear-gradient(160deg, #dcd7cf, #cdc8c0 45%, #bdb7ae);
+    box-shadow: inset -6px -8px 0 #a9a39a, inset 3px 3px 0 #ece8e2, 0 24px 50px rgba(0, 0, 0, .55); }
+  .rainure { position: absolute; top: 18px; left: 18px; right: 18px; height: 1px; background: #a59f96; box-shadow: 0 1px 0 #eee8e0; }
+  .cadre-ecran { position: absolute; left: 26px; top: 36px; width: 308px; height: 252px; background: #5d5f73; border-radius: 10px 10px 44px 10px; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .45); }
+  .bandeau { position: absolute; left: 18px; right: 18px; top: 9px; height: 12px; font-size: 9px; line-height: 12px; color: #c9cbe0; letter-spacing: 2px; text-align: center; }
+  .bandeau i { position: absolute; top: 5px; width: 80px; height: 2px; background: #a8203f; border-bottom: 1px solid #2f7a3a; }
+  .bandeau i.g { left: 0; } .bandeau i.d { right: 0; }
+  .led { position: absolute; left: 14px; top: 104px; width: 10px; height: 10px; border-radius: 50%; background: #3a0b12; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
+  .led.on { background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; }
+  .pile { position: absolute; left: 9px; top: 120px; font-size: 8px; color: #b9bbcf; letter-spacing: 1px; }
+  .fenetre { position: absolute; left: 46px; top: 30px; width: 216px; height: 194px; background: #9bbc0f; box-shadow: inset 0 0 0 2px #2a2c3a; overflow: hidden; }
+  .fenetre canvas { display: block; width: 216px; height: 194px; image-rendering: pixelated; image-rendering: -moz-crisp-edges; image-rendering: crisp-edges; }
+  .trame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(15, 56, 15, .10) 0, rgba(15, 56, 15, .10) 1px, transparent 1px, transparent 3px), repeating-linear-gradient(90deg, rgba(15, 56, 15, .08) 0, rgba(15, 56, 15, .08) 1px, transparent 1px, transparent 3px); }
+  .houx { position: absolute; right: 12px; bottom: 16px; width: 28px; height: 24px; }
+  .marque { position: absolute; left: 32px; top: 300px; font: italic bold 22px/1 "Trebuchet MS", Arial, sans-serif; color: #2f3a8a; letter-spacing: .5px; white-space: nowrap; }
+  .marque b { color: #b3203f; font-style: normal; }
+  button { font: inherit; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: none; outline: none; }
+  .croix { position: absolute; left: 30px; top: 372px; width: 108px; height: 108px; }
+  .croix button, .croix span { position: absolute; width: 36px; height: 36px; background: #2b2b33; box-shadow: inset 0 -3px 0 #14141a; }
+  .croix span { left: 36px; top: 36px; }
+  .croix .haut { left: 36px; top: 0; border-radius: 5px 5px 0 0; } .croix .bas { left: 36px; top: 72px; border-radius: 0 0 5px 5px; }
+  .croix .gauche { left: 0; top: 36px; border-radius: 5px 0 0 5px; } .croix .droite { left: 72px; top: 36px; border-radius: 0 5px 5px 0; }
+  .appuye { -webkit-transform: translateY(2px); transform: translateY(2px); filter: brightness(.88); }
+  .ab { position: absolute; left: 198px; top: 352px; width: 140px; height: 96px; -webkit-transform: rotate(-25deg); transform: rotate(-25deg); }
+  .ab button { position: absolute; width: 54px; height: 54px; border-radius: 50%; background: #b3203f; background: radial-gradient(circle at 35% 30%, #d8385a, #b3203f 55%, #7d1029);
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3), 0 3px 0 rgba(0, 0, 0, .25); color: transparent; font-size: 1px; }
+  .ab .appuye { -webkit-transform: translateY(2px); transform: translateY(2px); }
+  .ab .b { left: 4px; top: 30px; } .ab .a { left: 82px; top: 6px; }
+  .ab span { position: absolute; font: bold 14px/1 "Trebuchet MS", Arial, sans-serif; color: #2f3a8a; pointer-events: none; }
+  .ab .lb { left: 26px; top: 90px; } .ab .la { left: 104px; top: 66px; }
+  .options { position: absolute; left: 104px; top: 498px; width: 136px; height: 40px; -webkit-transform: rotate(-25deg); transform: rotate(-25deg); }
+  .options div { position: absolute; top: 0; width: 56px; text-align: center; }
+  .options div.sel { left: 0; } .options div.sta { left: 72px; }
+  .options button { display: block; width: 56px; height: 13px; border-radius: 8px; background: #8d8a93; box-shadow: inset 0 -2px 0 #6b6871; }
+  .options span { display: block; margin-top: 5px; font: bold 9px/1 "Trebuchet MS", Arial, sans-serif; color: #2f3a8a; letter-spacing: 1px; }
+  .haut-parleur { position: absolute; left: 252px; top: 504px; width: 84px; height: 64px; -webkit-transform: rotate(-30deg); transform: rotate(-30deg); pointer-events: none; }
+  .haut-parleur i { position: absolute; top: 0; width: 7px; height: 64px; border-radius: 4px; background: #a8a299; box-shadow: inset 1px 2px 2px rgba(0, 0, 0, .35); }
+  .aide { position: relative; z-index: 1; margin: 12px 0 0; max-width: 420px; text-align: center; font-size: 13px; line-height: 1.5; color: #b9c8d8; }
   .aide b { color: #fff; }
-  @media (max-height: 560px) { .aide { display: none; } }
 </style>
 </head>
 <body>
+<div class="neige"></div><div class="neige n2"></div>
+<div class="scene" id="scene">
 <div class="console" id="console">
   <span class="rainure"></span>
   <div class="cadre-ecran">
-    <div class="bandeau"><i></i>JOYEUX NOËL<i></i></div>
+    <div class="bandeau"><i class="g"></i>JOYEUX NOËL<i class="d"></i></div>
     <div class="led" id="led"></div><span class="pile">PILE</span>
-    <div class="fenetre"><canvas id="ecran" width="160" height="144" aria-label="Écran du jeu"></canvas></div>
+    <div class="fenetre"><canvas id="ecran" width="160" height="144" aria-label="Écran du jeu"></canvas><div class="trame"></div></div>
     <svg class="houx" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 9c3-1 5-4 6-7 1 3 3 5 5 6-2 1-3 3-4 6-2-2-4-4-7-5z" fill="#2f7a3a"/><path d="M22 9c-3-1-5-4-6-7-1 3-3 5-5 6 2 1 3 3 4 6 2-2 4-4 7-5z" fill="#3b8c45"/><circle cx="10" cy="13" r="2.2" fill="#d42a46"/><circle cx="14" cy="13.5" r="2.2" fill="#e0344f"/><circle cx="12" cy="16.5" r="2.2" fill="#c21f3c"/></svg>
   </div>
   <div class="marque">Pocket <b>Noël</b></div>
-  <div class="commandes">
-    <div class="croix"><button data-k="haut" aria-label="Haut"></button><button data-k="gauche" aria-label="Gauche"></button><span></span><button data-k="droite" aria-label="Droite"></button><button data-k="bas" aria-label="Bas"></button></div>
-    <div class="ab"><button class="b" data-k="b" aria-label="B">B</button><button class="a" data-k="a" aria-label="A">A</button><label class="lb">B</label><label class="la">A</label></div>
-    <div class="options"><div><button data-k="select" aria-label="Select"></button><label>SELECT</label></div><div><button data-k="start" aria-label="Start"></button><label>START</label></div></div>
-    <div class="haut-parleur"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  </div>
+  <div class="croix"><button class="haut" data-k="haut" aria-label="Haut"></button><button class="gauche" data-k="gauche" aria-label="Gauche"></button><span></span><button class="droite" data-k="droite" aria-label="Droite"></button><button class="bas" data-k="bas" aria-label="Bas"></button></div>
+  <div class="ab"><button class="b" data-k="b" aria-label="B">B</button><button class="a" data-k="a" aria-label="A">A</button><span class="lb">B</span><span class="la">A</span></div>
+  <div class="options"><div class="sel"><button data-k="select" aria-label="Select"></button><span>SELECT</span></div><div class="sta"><button data-k="start" aria-label="Start"></button><span>START</span></div></div>
+  <div class="haut-parleur"><i style="left:0"></i><i style="left:15px"></i><i style="left:30px"></i><i style="left:45px"></i><i style="left:60px"></i><i style="left:75px"></i></div>
+</div>
 </div>
 <p class="aide"><b>◄ ►</b> ou flèches : bouger · <b>A</b> (X) : courir · <b>START</b> (Entrée) : jouer / pause · <b>SELECT</b> (M) : son</p>
 
@@ -407,9 +408,9 @@ const bouton = k => document.querySelector(`[data-k="${k}"]`);
 addEventListener('keydown', e => {
   const k = CLAVIER[e.key]; if (!k) return;
   e.preventDefault();
-  if (!touches.has(k)) { touches.add(k); bouton(k)?.classList.add('appuye'); appui(k); }
+  if (!touches.has(k)) { touches.add(k); (bouton(k) && bouton(k).classList.add('appuye')); appui(k); }
 });
-addEventListener('keyup', e => { const k = CLAVIER[e.key]; if (!k) return; touches.delete(k); bouton(k)?.classList.remove('appuye'); });
+addEventListener('keyup', e => { const k = CLAVIER[e.key]; if (!k) return; touches.delete(k); (bouton(k) && bouton(k).classList.remove('appuye')); });
 addEventListener('blur', () => { touches.clear(); document.querySelectorAll('.appuye').forEach(b => b.classList.remove('appuye')); });
 document.querySelectorAll('button[data-k]').forEach(b => {
   const k = b.dataset.k;
@@ -428,6 +429,16 @@ const finSuivi = () => { cibleDoigt = null; };
 cv.addEventListener('pointerup', finSuivi); cv.addEventListener('pointercancel', finSuivi);
 function suivre(e) { const r = cv.getBoundingClientRect(); cibleDoigt = (e.clientX - r.left) / r.width * W - 8; }
 document.addEventListener('contextmenu', e => e.preventDefault());
+// la console fait 360 × 600 « vrais » pixels ; on l'agrandit ou la réduit d'un bloc pour remplir la fenêtre
+function ajuster() {
+  const aide = document.querySelector('.aide'), hAide = innerHeight > 560 ? aide.offsetHeight + 12 : 0;
+  aide.style.display = innerHeight > 560 ? '' : 'none';
+  const k = Math.max(0.3, Math.min((innerWidth - 20) / 360, (innerHeight - 20 - hAide) / 600, 1.6));
+  const sc = document.getElementById('scene'), co = document.getElementById('console');
+  sc.style.width = Math.floor(360 * k) + 'px'; sc.style.height = Math.floor(600 * k) + 'px';
+  co.style.webkitTransform = co.style.transform = 'scale(' + k + ')';
+}
+addEventListener('resize', ajuster); addEventListener('orientationchange', ajuster); ajuster();
 document.addEventListener('visibilitychange', () => { if (document.hidden && ecran === 'jeu') { ecran = 'pause'; musique(false); } });
 </script>
 </body>
