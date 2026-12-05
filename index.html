@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pocket Noël</title>
+<meta name="description" content="Petit jeu de Noël sur une console de poche : attrape les cadeaux, évite le charbon.">
+<meta name="theme-color" content="#0d1b2a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230f380f'/%3E%3Crect x='3' y='6' width='10' height='8' fill='%239bbc0f'/%3E%3Crect x='7' y='6' width='2' height='8' fill='%23306230'/%3E%3Crect x='3' y='9' width='10' height='2' fill='%23306230'/%3E%3Cpath d='M5 3h2v3H5zM9 3h2v3H9z' fill='%238bac0f'/%3E%3C/svg%3E">
+<style>
+  :root { --coque: #cdc8c0; --coque-ombre: #a9a39a; --cadre: #5d5f73; --rouge: #b3203f; --rouge-fonce: #7d1029; --vert: #9bbc0f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #e8eef5; overflow: hidden; user-select: none; touch-action: manipulation;
+    background: radial-gradient(ellipse at 50% 0%, #1f3a5c, #0d1b2a 65%, #08111c); }
+  /* neige en fond de page */
+  body::before, body::after { content: ""; position: fixed; inset: -200px 0 0; pointer-events: none; z-index: 0;
+    background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(1.5px 1.5px at 80px 120px, #fff, transparent), radial-gradient(2.5px 2.5px at 150px 60px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 200px 180px, #fff, transparent), radial-gradient(2px 2px at 260px 90px, #fff, transparent);
+    background-size: 300px 220px; opacity: .55; animation: neige 14s linear infinite; }
+  body::after { background-size: 420px 300px; opacity: .3; animation-duration: 22s; }
+  @keyframes neige { to { transform: translateY(220px); } }
+
+  .console { position: relative; z-index: 1; width: min(92vw, 380px, calc((100vh - 70px) * .6)); aspect-ratio: 90 / 150; border-radius: 16px 16px 64px 16px;
+    background: linear-gradient(160deg, #dcd7cf, var(--coque) 45%, #bdb7ae); box-shadow: inset -6px -8px 0 var(--coque-ombre), inset 3px 3px 0 #ece8e2, 0 24px 50px rgba(0, 0, 0, .55);
+    padding: 7% 7% 0; display: flex; flex-direction: column; }
+  .rainure { position: absolute; top: 3.2%; left: 5%; right: 5%; height: 1px; background: #a59f96; box-shadow: 0 1px 0 #eee8e0; }
+  .rainure.d { left: auto; right: 5%; width: 4%; top: 0; height: 3.2%; }
+  .cadre-ecran { position: relative; margin-top: 5%; background: var(--cadre); border-radius: 10px 10px 42px 10px; padding: 8% 13% 4%; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .45); }
+  .led { position: absolute; left: 4.5%; top: 41%; width: 3.2%; aspect-ratio: 1; border-radius: 50%; background: #3a0b12; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
+  .led.on { background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b, inset 0 -1px 1px rgba(0, 0, 0, .3); }
+  .pile { position: absolute; left: 2.6%; top: 48%; font-size: clamp(6px, 1.9vw, 8px); color: #b9bbcf; letter-spacing: .08em; }
+  .bandeau { position: absolute; left: 6%; right: 6%; top: 3.2%; display: flex; align-items: center; gap: 6px; font-size: clamp(6px, 2vw, 8.5px); color: #c9cbe0; letter-spacing: .12em; }
+  .bandeau i { flex: 1; height: 2px; background: linear-gradient(#a8203f 0 50%, #2f7a3a 50%); border-radius: 1px; }
+  .fenetre { position: relative; aspect-ratio: 160 / 144; background: var(--vert); box-shadow: inset 0 0 0 2px #2a2c3a, inset 0 0 18px rgba(15, 56, 15, .35); overflow: hidden; }
+  .fenetre canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .fenetre::after { content: ""; position: absolute; inset: 0; pointer-events: none;   /* trame LCD */
+    background: repeating-linear-gradient(0deg, rgba(15, 56, 15, .10) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(15, 56, 15, .08) 0 1px, transparent 1px 3px); }
+  .houx { position: absolute; right: 3.5%; bottom: 7%; width: 9%; }
+  .marque { margin: 5% 0 0 2%; font: italic 800 clamp(15px, 5.4vw, 21px)/1 "Trebuchet MS", sans-serif; color: #2f3a8a; letter-spacing: .02em; }
+  .marque b { color: var(--rouge); font-style: normal; }
+  .commandes { position: relative; flex: 1; }
+  button { font: inherit; border: 0; padding: 0; cursor: pointer; touch-action: none; }
+  .croix { position: absolute; left: 2%; top: 14%; width: 33%; aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); }
+  .croix button, .croix span { background: #2b2b33; box-shadow: inset 0 -3px 0 #14141a, 0 2px 0 rgba(0, 0, 0, .25); }
+  .croix span { grid-area: 2 / 2; }
+  .croix [data-k=haut] { grid-area: 1 / 2; border-radius: 4px 4px 0 0; } .croix [data-k=bas] { grid-area: 3 / 2; border-radius: 0 0 4px 4px; }
+  .croix [data-k=gauche] { grid-area: 2 / 1; border-radius: 4px 0 0 4px; } .croix [data-k=droite] { grid-area: 2 / 3; border-radius: 0 4px 4px 0; }
+  .croix button.appuye, .ab button.appuye, .options button.appuye { transform: translateY(2px); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .4); filter: brightness(.9); }
+  .ab { position: absolute; right: 1%; top: 10%; width: 44%; height: 34%; transform: rotate(-25deg); }
+  .ab button { position: absolute; width: 40%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d8385a, var(--rouge) 55%, var(--rouge-fonce));
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .3), 0 3px 0 rgba(0, 0, 0, .25); color: transparent; }
+  .ab .b { left: 2%; top: 38%; } .ab .a { right: 2%; top: 8%; }
+  .ab label { position: absolute; font: 700 clamp(9px, 3vw, 13px)/1 "Trebuchet MS", sans-serif; color: #2f3a8a; letter-spacing: .04em; pointer-events: none; }
+  .ab .lb { left: 16%; top: 100%; } .ab .la { right: 16%; top: 70%; }
+  .options { position: absolute; left: 26%; top: 62%; display: flex; gap: 10%; width: 48%; transform: rotate(-25deg); }
+  .options div { flex: 1; text-align: center; }
+  .options button { width: 100%; height: clamp(9px, 2.8vw, 12px); border-radius: 8px; background: #8d8a93; box-shadow: inset 0 -2px 0 #6b6871, 0 1px 0 rgba(0, 0, 0, .2); }
+  .options label { display: block; margin-top: 4px; font: 700 clamp(7px, 2.1vw, 9px)/1 "Trebuchet MS", sans-serif; color: #2f3a8a; letter-spacing: .08em; }
+  .haut-parleur { position: absolute; right: 4%; bottom: 6%; width: 26%; height: 22%; display: flex; gap: 11%; transform: rotate(-30deg); pointer-events: none; }
+  .haut-parleur i { flex: 1; border-radius: 4px; background: #a8a299; box-shadow: inset 1px 2px 2px rgba(0, 0, 0, .35); }
+  .aide { position: relative; z-index: 1; margin: 0; max-width: 420px; text-align: center; font-size: 13px; line-height: 1.5; color: #b9c8d8; }
+  .aide b { color: #fff; }
+  @media (max-height: 560px) { .aide { display: none; } }
+</style>
+</head>
+<body>
+<div class="console" id="console">
+  <span class="rainure"></span>
+  <div class="cadre-ecran">
+    <div class="bandeau"><i></i>JOYEUX NOËL<i></i></div>
+    <div class="led" id="led"></div><span class="pile">PILE</span>
+    <div class="fenetre"><canvas id="ecran" width="160" height="144" aria-label="Écran du jeu"></canvas></div>
+    <svg class="houx" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 9c3-1 5-4 6-7 1 3 3 5 5 6-2 1-3 3-4 6-2-2-4-4-7-5z" fill="#2f7a3a"/><path d="M22 9c-3-1-5-4-6-7-1 3-3 5-5 6 2 1 3 3 4 6 2-2 4-4 7-5z" fill="#3b8c45"/><circle cx="10" cy="13" r="2.2" fill="#d42a46"/><circle cx="14" cy="13.5" r="2.2" fill="#e0344f"/><circle cx="12" cy="16.5" r="2.2" fill="#c21f3c"/></svg>
+  </div>
+  <div class="marque">Pocket <b>Noël</b></div>
+  <div class="commandes">
+    <div class="croix"><button data-k="haut" aria-label="Haut"></button><button data-k="gauche" aria-label="Gauche"></button><span></span><button data-k="droite" aria-label="Droite"></button><button data-k="bas" aria-label="Bas"></button></div>
+    <div class="ab"><button class="b" data-k="b" aria-label="B">B</button><button class="a" data-k="a" aria-label="A">A</button><label class="lb">B</label><label class="la">A</label></div>
+    <div class="options"><div><button data-k="select" aria-label="Select"></button><label>SELECT</label></div><div><button data-k="start" aria-label="Start"></button><label>START</label></div></div>
+    <div class="haut-parleur"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+<p class="aide"><b>◄ ►</b> ou flèches : bouger · <b>A</b> (X) : courir · <b>START</b> (Entrée) : jouer / pause · <b>SELECT</b> (M) : son</p>
+
+<script>
+'use strict';
+// ====================================================================== écran 160 × 144, 4 teintes
+const W = 160, H = 144;
+const PAL = ['#9bbc0f', '#8bac0f', '#306230', '#0f380f'];      // 0 clair … 3 foncé
+const cv = document.getElementById('ecran'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const px = (x, y, c) => { ctx.fillStyle = PAL[c]; ctx.fillRect(x | 0, y | 0, 1, 1); };
+const rect = (x, y, w, h, c) => { ctx.fillStyle = PAL[c]; ctx.fillRect(x | 0, y | 0, w, h); };
+
+// sprites : '.' transparent, 0..3 teintes
+function sprite(lignes) {
+  const w = Math.max(...lignes.map(l => l.length)), c = document.createElement('canvas'); c.width = w; c.height = lignes.length;
+  const x = c.getContext('2d');
+  lignes.forEach((l, j) => [...l].forEach((ch, i) => { if (ch !== '.') { x.fillStyle = PAL[+ch]; x.fillRect(i, j, 1, 1); } }));
+  return c;
+}
+const SPR = {
+  pere: sprite([
+    '.......33.......',
+    '......3003......',
+    '.....3333.......',
+    '....333333......',
+    '...30000000.....',
+    '...31311313.....',
+    '...31111113.....',
+    '..3000110003....',
+    '..3000000003..22',
+    '.330000000033222',
+    '3333300003333221',
+    '3332222222233222',
+    '3333332233333222',
+    '.333333333333...',
+    '..333...333.....',
+    '..222...222.....']),
+  cadeau: sprite([
+    '.22..22.',
+    '..2222..',
+    '33322333',
+    '30022003',
+    '22222222',
+    '30022003',
+    '30022003',
+    '33322333']),
+  charbon: sprite([
+    '..3333..',
+    '.333333.',
+    '33323333',
+    '33233233',
+    '33333333',
+    '33332333',
+    '.333333.',
+    '..3333..']),
+  etoile: sprite([
+    '...33...',
+    '...33...',
+    '33311333',
+    '.311113.',
+    '..3113..',
+    '.33..33.',
+    '33....33',
+    '........']),
+  sucre: sprite([
+    '..3333..',
+    '.32..23.',
+    '.3....3.',
+    '......2.',
+    '......3.',
+    '......2.',
+    '......3.',
+    '......2.']),
+  coeur: sprite([
+    '.33.33..',
+    '3113113.',
+    '3111113.',
+    '3111113.',
+    '.31113..',
+    '..313...',
+    '...3....',
+    '........']),
+};
+// le père Noël tourné vers la gauche (miroir)
+SPR.pereG = (() => { const c = document.createElement('canvas'); c.width = 16; c.height = 16; const x = c.getContext('2d'); x.translate(16, 0); x.scale(-1, 1); x.drawImage(SPR.pere, 0, 0); return c; })();
+
+// ====================================================================== police 5 × 7
+const F = {
+  A: '01110100011000111111100011000110001', B: '11110100011000111110100011000111110', C: '01110100011000010000100001000101110', D: '11110100011000110001100011000111110',
+  E: '11111100001000011110100001000011111', F: '11111100001000011110100001000010000', G: '01110100011000010111100011000101111', H: '10001100011000111111100011000110001',
+  I: '01110001000010000100001000010001110', J: '00111000100001000010000101001001100', K: '10001100101010011000101001001010001', L: '10000100001000010000100001000011111',
+  M: '10001110111010110101100011000110001', N: '10001110011010110011100011000110001', O: '01110100011000110001100011000101110', P: '11110100011000111110100001000010000',
+  Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001', S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100',
+  U: '10001100011000110001100011000101110', V: '10001100011000110001100010101000100', W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001',
+  Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111',
+  0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11110000010000101110000010000111110',
+  4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000',
+  8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100',
+  ':': '00000001000010000000001000010000000', '!': '00100001000010000100001000000000100', '-': '00000000000000011111000000000000000', '.': '00000000000000000000000000110001100',
+  '<': '00010001000100010000010000010000010', '>': '01000001000001000001000100010001000', '+': '00000001000010011111001000010000000', '=': '00000000001111100000111110000000000',
+  "'": '00100001000100000000000000000000000', ' ': '00000000000000000000000000000000000',
+};
+function texte(s, x, y, c = 3, e = 1) {
+  s = s.toUpperCase();
+  for (const ch of s) {
+    const base = ch === 'Ë' || ch === 'É' || ch === 'È' || ch === 'Ê' ? 'E' : ch === 'À' || ch === 'Â' ? 'A' : ch === 'Ù' || ch === 'Û' ? 'U' : ch === 'Ô' ? 'O' : ch === 'Î' || ch === 'Ï' ? 'I' : ch === 'Ç' ? 'C' : ch;
+    const g = F[base] || F[' '];
+    for (let i = 0; i < 35; i++) if (g[i] === '1') rect(x + (i % 5) * e, y + Math.floor(i / 5) * e, e, e, c);
+    if (ch === 'Ë' || ch === 'Ï') { rect(x + e, y - 2 * e, e, e, c); rect(x + 3 * e, y - 2 * e, e, e, c); }
+    if (ch === 'É') { rect(x + 2 * e, y - 2 * e, e, e, c); rect(x + 3 * e, y - 3 * e, e, e, c); }
+    if (ch === 'È') { rect(x + 2 * e, y - 2 * e, e, e, c); rect(x + e, y - 3 * e, e, e, c); }
+    x += 6 * e;
+  }
+}
+const largeur = (s, e = 1) => s.length * 6 * e - e;
+const centre = (s, y, c = 3, e = 1) => texte(s, Math.round((W - largeur(s, e)) / 2), y, c, e);
+
+// ====================================================================== décor (calculé une fois)
+const decor = document.createElement('canvas'); decor.width = W; decor.height = H;
+(() => {
+  const d = decor.getContext('2d'), R = (x, y, w, h, c) => { d.fillStyle = PAL[c]; d.fillRect(x, y, w, h); };
+  R(0, 0, W, H, 0);
+  // lune
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (x * x + y * y <= 36 && (x - 3) * (x - 3) + (y + 1) * (y + 1) > 22) R(134 + x, 22 + y, 1, 1, 1);
+  // collines lointaines
+  for (let x = 0; x < W; x++) { const h = 100 + Math.round(6 * Math.sin(x / 17) + 4 * Math.sin(x / 7 + 1)); R(x, h, 1, H - h, 1); }
+  // maisons enneigées et sapins
+  const maison = (x, w, h) => {
+    const sol = 128; R(x, sol - h, w, h, 2);
+    for (let i = 0; i <= w / 2 + 2; i++) R(x - 2 + i, sol - h - i, w + 4 - 2 * i, 1, 3);        // toit
+    for (let i = 0; i <= w / 2 + 2; i++) R(x - 2 + i, sol - h - i - 1, Math.min(2, w + 4 - 2 * i), 1, 0);
+    R(x + 3, sol - h + 4, 3, 3, 0); R(x + w - 6, sol - h + 4, 3, 3, 0);                          // fenêtres allumées
+    R(x + Math.floor(w / 2) - 1, sol - 6, 3, 6, 3);                                             // porte
+    R(x + w - 5, sol - h - w / 2 - 1, 3, 5, 3);                                                 // cheminée
+  };
+  const sapin = (x, h) => { for (let i = 0; i < h; i++) { const l = 1 + Math.floor(i / 2) * 2 - (i % 4 === 3 ? 2 : 0); R(x - Math.floor(l / 2), 128 - h + i, Math.max(1, l), 1, 3); } R(x, 128, 1, 2, 3); };
+  sapin(10, 18); maison(22, 18, 12); sapin(48, 14); sapin(56, 20); maison(66, 22, 14); sapin(96, 16); maison(106, 16, 11); sapin(130, 22); sapin(146, 15);
+  // sol de neige
+  for (let x = 0; x < W; x++) { const h = 128 + Math.round(1.5 * Math.sin(x / 9)); R(x, h, 1, H - h, 0); R(x, h, 1, 1, 1); }
+  R(0, 141, W, 3, 1);
+})();
+
+// ====================================================================== son (Web Audio, ondes carrées)
+let audio = null, muet = false, musiqueActive = false, prochainTemps = 0, indexNote = 0, minuteurMusique = null;
+const freq = n => 440 * Math.pow(2, (n - 69) / 12);
+function initAudio() { if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } } if (audio && audio.state === 'suspended') audio.resume(); }
+function bip(n, duree, t0 = 0, type = 'square', vol = 0.06, glisse = 0) {
+  if (!audio || muet) return;
+  const t = audio.currentTime + t0, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq(n), t); if (glisse) o.frequency.exponentialRampToValueAtTime(freq(n + glisse), t + duree);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + duree);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + duree + 0.02);
+}
+const SON = {
+  cadeau: () => { bip(84, 0.07); bip(91, 0.09, 0.06); },
+  etoile: () => [84, 88, 91, 96].forEach((n, i) => bip(n, 0.12, i * 0.05, 'square', 0.05)),
+  sucre: () => [79, 76, 72].forEach((n, i) => bip(n, 0.1, i * 0.06, 'triangle', 0.09)),
+  coeur: () => [72, 76, 79, 84].forEach((n, i) => bip(n, 0.1, i * 0.06, 'triangle', 0.09)),
+  charbon: () => { bip(45, 0.25, 0, 'square', 0.08, -12); bip(40, 0.3, 0.03, 'sawtooth', 0.04, -10); },
+  niveau: () => [72, 76, 79, 84, 79, 84].forEach((n, i) => bip(n, 0.12, i * 0.08, 'square', 0.05)),
+  fin: () => [79, 76, 72, 67, 60].forEach((n, i) => bip(n, 0.22, i * 0.16, 'square', 0.06)),
+  start: () => { bip(76, 0.08); bip(84, 0.14, 0.08); },
+};
+// « Vive le vent » (Jingle Bells, J. Pierpont 1857, domaine public) : [note MIDI, durée en temps]
+const E = 76, G = 79, C = 72, D = 74, Fa = 77;
+const MELODIE = [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],[Fa,1],[Fa,1],[Fa,1.5],[Fa,.5],[Fa,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],
+  [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],[Fa,1],[Fa,1],[Fa,1.5],[Fa,.5],[Fa,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[Fa,1],[D,1],[C,4]];
+const BASSE = [48, 48, 48, 48, 53, 48, 50, 43, 48, 48, 48, 48, 53, 48, 43, 48];        // une note par mesure (4 temps)
+const TEMPS = 0.2;
+function planifierMusique() {
+  if (!audio || !musiqueActive) return;
+  while (prochainTemps < audio.currentTime + 0.4) {
+    const [n, d] = MELODIE[indexNote % MELODIE.length];
+    if (!muet) {
+      const t = prochainTemps - audio.currentTime;
+      bip(n, d * TEMPS * 0.9, Math.max(0, t), 'square', 0.035);
+      const debutTemps = MELODIE.slice(0, indexNote % MELODIE.length).reduce((a, x) => a + x[1], 0);
+      if (debutTemps % 4 === 0) bip(BASSE[Math.floor(debutTemps / 4) % BASSE.length], 4 * TEMPS * 0.95, Math.max(0, t), 'triangle', 0.07);
+    }
+    prochainTemps += d * TEMPS; indexNote++;
+  }
+  minuteurMusique = setTimeout(planifierMusique, 120);
+}
+function musique(on) {
+  if (on === musiqueActive) return;
+  musiqueActive = on; clearTimeout(minuteurMusique);
+  if (on && audio) { prochainTemps = audio.currentTime + 0.1; indexNote = 0; planifierMusique(); }
+}
+
+// ====================================================================== état du jeu
+const lireRecord = () => { try { return +localStorage.getItem('pocket-noel-record') || 0; } catch (e) { return 0; } };
+const ecrireRecord = v => { try { localStorage.setItem('pocket-noel-record', v); } catch (e) { } };
+let ecran = 'titre', score = 0, vies = 3, niveau = 1, attrapes = 0, record = lireRecord(), nouveauRecord = false;
+let joueur = { x: 72, vx: 0, gauche: false }, objets = [], bulles = [], tic = 0, prochain = 40, ralenti = 0, secousse = 0, bandeauNiveau = 0;
+const flocons = Array.from({ length: 46 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 0.15 + Math.random() * 0.35, o: Math.random() * 6 }));
+const touches = new Set();
+let cibleDoigt = null;              // position visée au doigt (écran tactile)
+
+function nouvellePartie() {
+  score = 0; vies = 3; niveau = 1; attrapes = 0; nouveauRecord = false; objets = []; bulles = []; ralenti = 0; secousse = 0; bandeauNiveau = 90; prochain = 50;
+  joueur = { x: 72, vx: 0, gauche: false }; cibleDoigt = null; ecran = 'jeu'; musique(true);
+}
+function apparaitre() {
+  const r = Math.random(), pCharbon = Math.min(0.34, 0.14 + niveau * 0.025);
+  const type = r < pCharbon ? 'charbon' : r < pCharbon + 0.05 ? 'etoile' : r < pCharbon + 0.09 ? 'sucre' : (vies < 3 && r < pCharbon + 0.11) ? 'coeur' : 'cadeau';
+  objets.push({ type, x: 4 + Math.random() * (W - 16), y: 4, v: 0.45 + niveau * 0.1 + Math.random() * 0.3, vent: (Math.random() - 0.5) * 0.25, phase: Math.random() * 6 });
+}
+function bulle(s, x, y) { bulles.push({ s, x, y, t: 40 }); }
+
+function majJeu() {
+  tic++;
+  // déplacement : appui maintenu, A = courir
+  let dir = (touches.has('droite') ? 1 : 0) - (touches.has('gauche') ? 1 : 0);
+  if (cibleDoigt !== null && !dir) dir = Math.abs(cibleDoigt - joueur.x) < 2 ? 0 : Math.sign(cibleDoigt - joueur.x);
+  const vmax = touches.has('a') || (cibleDoigt !== null && Math.abs(cibleDoigt - joueur.x) > 30) ? 2.6 : 1.6;
+  joueur.vx += (dir * vmax - joueur.vx) * 0.35;
+  joueur.x = Math.max(-2, Math.min(W - 14, joueur.x + joueur.vx));
+  if (dir) joueur.gauche = dir < 0;
+  // apparitions
+  if (--prochain <= 0) { apparaitre(); prochain = Math.max(14, 52 - niveau * 4) + Math.floor(Math.random() * 18); }
+  const k = ralenti > 0 ? 0.45 : 1; if (ralenti > 0) ralenti--;
+  for (const o of objets) {
+    o.y += o.v * k; o.x += Math.sin(tic / 18 + o.phase) * 0.18 + o.vent * k;
+    o.x = Math.max(0, Math.min(W - 8, o.x));
+    // attrapé ? (le sac : haut du sprite)
+    if (!o.fini && o.y + 8 >= 118 && o.y <= 132 && o.x + 7 >= joueur.x + 1 && o.x <= joueur.x + 15) {
+      o.fini = true;
+      if (o.type === 'cadeau') { score++; attrapes++; SON.cadeau(); bulle('+1', o.x, o.y - 4); if (attrapes % 10 === 0) { niveau++; bandeauNiveau = 90; SON.niveau(); } }
+      else if (o.type === 'etoile') { score += 5; SON.etoile(); bulle('+5', o.x, o.y - 4); }
+      else if (o.type === 'sucre') { ralenti = 300; SON.sucre(); bulle('LENT', o.x - 4, o.y - 4); }
+      else if (o.type === 'coeur') { vies = Math.min(3, vies + 1); SON.coeur(); bulle('+1', o.x, o.y - 4); }
+      else if (o.type === 'charbon') {
+        vies--; secousse = 14; SON.charbon(); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { }
+        if (vies <= 0) { ecran = 'fin'; musique(false); SON.fin(); if (score > record) { record = score; nouveauRecord = true; ecrireRecord(record); } }
+      }
+    }
+    if (o.y > 136) o.fini = true;
+  }
+  objets = objets.filter(o => !o.fini);
+  bulles.forEach(b => { b.t--; b.y -= 0.3; }); bulles = bulles.filter(b => b.t > 0);
+  if (secousse > 0) secousse--; if (bandeauNiveau > 0) bandeauNiveau--;
+}
+function majNeige() { for (const f of flocons) { f.y += f.v; f.x += Math.sin((tic + f.o * 40) / 40) * 0.2; if (f.y > H) { f.y = -2; f.x = Math.random() * W; } } }
+
+// ====================================================================== dessin
+function dessinerFond() {
+  ctx.drawImage(decor, 0, 0);
+  for (const f of flocons) px(f.x, f.y, f.v > 0.35 ? 2 : 1);
+}
+function hud() {
+  rect(0, 0, W, 11, 3);
+  texte('SCORE ' + String(score).padStart(3, '0'), 3, 2, 0);
+  texte('NIV ' + niveau, 74, 2, 1);
+  for (let i = 0; i < 3; i++) { if (i < vies) ctx.drawImage(SPR.coeur, 128 + i * 10, 2); else rect(130 + i * 10, 5, 4, 1, 2); }
+}
+function dessinerJeu() {
+  ctx.save();
+  if (secousse > 0) ctx.translate(Math.round((Math.random() - 0.5) * 3), Math.round((Math.random() - 0.5) * 2));
+  dessinerFond();
+  for (const o of objets) {
+    if (o.type === 'etoile' && tic % 16 < 8) { px(o.x - 2, o.y + 3, 2); px(o.x + 9, o.y + 2, 2); }
+    ctx.drawImage(SPR[o.type], Math.round(o.x), Math.round(o.y));
+  }
+  const clignote = secousse > 0 && tic % 4 < 2;
+  if (!clignote) ctx.drawImage(joueur.gauche ? SPR.pereG : SPR.pere, Math.round(joueur.x), 118 + (Math.abs(joueur.vx) > 0.4 && tic % 12 < 6 ? 1 : 0));
+  for (const b of bulles) texte(b.s, Math.round(b.x), Math.round(b.y), b.t > 10 || tic % 2 ? 3 : 2);
+  ctx.restore();
+  hud();
+  if (ralenti > 0 && (ralenti > 60 || tic % 10 < 5)) { rect(54, 14, 52, 9, 2); centre('TEMPS LENT', 15, 0); }
+  if (bandeauNiveau > 0) { rect(30, 56, 100, 22, 3); rect(31, 57, 98, 20, 0); centre('NIVEAU ' + niveau, 60, 3); centre(niveau === 1 ? 'ATTRAPE LES CADEAUX' : 'PLUS VITE !', 69, 2); }
+}
+function dessinerTitre() {
+  dessinerFond();
+  rect(8, 16, 144, 44, 3); rect(10, 18, 140, 40, 0);
+  centre('POCKET', 22, 3, 2);
+  centre('NOËL', 41, 2, 2);
+  ctx.drawImage(SPR.pere, 40, 70); ctx.drawImage(SPR.cadeau, 64, 76); ctx.drawImage(SPR.etoile, 80, 72); ctx.drawImage(SPR.sucre, 96, 76); ctx.drawImage(SPR.cadeau, 110, 74);
+  rect(12, 89, 136, 51, 3); rect(13, 90, 134, 49, 0);
+  if (tic % 60 < 40) { rect(20, 93, 120, 11, 3); centre('START POUR JOUER', 95, 0); } else centre('START POUR JOUER', 95, 3);
+  centre('< > BOUGER  A COURIR', 109, 3);
+  centre('CHARBON = AIE !', 118, 2);
+  centre('RECORD ' + record, 129, 3);
+}
+function dessinerFin() {
+  dessinerJeu();
+  rect(16, 34, 128, 70, 3); rect(18, 36, 124, 66, 0);
+  centre('FIN DE PARTIE', 42, 3);
+  centre('SCORE ' + score, 56, 3, 1);
+  centre(nouveauRecord ? (tic % 30 < 20 ? 'NOUVEAU RECORD !' : '') : 'RECORD ' + record, 68, 2);
+  if (tic % 60 < 40) centre('START = REJOUER', 86, 3);
+}
+function dessinerPause() { dessinerJeu(); rect(44, 60, 72, 22, 3); rect(46, 62, 68, 18, 0); centre('PAUSE', 68, 3); }
+
+// ====================================================================== boucle (60 images/s fixes)
+let dernier = performance.now(), reste = 0;
+function boucle(t) {
+  reste += Math.min(100, t - dernier); dernier = t;
+  while (reste >= 1000 / 60) {
+    reste -= 1000 / 60;
+    if (ecran === 'jeu') majJeu(); else tic++;
+    if (ecran !== 'pause') majNeige();
+  }
+  if (ecran === 'titre') dessinerTitre(); else if (ecran === 'jeu') dessinerJeu(); else if (ecran === 'pause') dessinerPause(); else dessinerFin();
+  requestAnimationFrame(boucle);
+}
+requestAnimationFrame(boucle);
+
+// ====================================================================== commandes : clavier, boutons, écran tactile
+const led = document.getElementById('led');
+function appui(k) {
+  initAudio(); led.classList.add('on');
+  if (k === 'start') {
+    if (ecran === 'titre' || ecran === 'fin') { SON.start(); nouvellePartie(); }
+    else if (ecran === 'jeu') { ecran = 'pause'; musique(false); }
+    else if (ecran === 'pause') { ecran = 'jeu'; musique(true); }
+  }
+  if (k === 'select') { muet = !muet; if (!muet && ecran === 'jeu') { musique(false); musique(true); } }
+  if (k === 'a' && (ecran === 'titre' || ecran === 'fin')) { SON.start(); nouvellePartie(); }
+}
+const CLAVIER = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas', q: 'gauche', a: 'gauche', d: 'droite', Q: 'gauche', D: 'droite',
+  x: 'a', X: 'a', k: 'a', K: 'a', w: 'b', W: 'b', j: 'b', J: 'b', Enter: 'start', ' ': 'start', Escape: 'start', p: 'start', P: 'start', m: 'select', M: 'select', Shift: 'select' };
+const bouton = k => document.querySelector(`[data-k="${k}"]`);
+addEventListener('keydown', e => {
+  const k = CLAVIER[e.key]; if (!k) return;
+  e.preventDefault();
+  if (!touches.has(k)) { touches.add(k); bouton(k)?.classList.add('appuye'); appui(k); }
+});
+addEventListener('keyup', e => { const k = CLAVIER[e.key]; if (!k) return; touches.delete(k); bouton(k)?.classList.remove('appuye'); });
+addEventListener('blur', () => { touches.clear(); document.querySelectorAll('.appuye').forEach(b => b.classList.remove('appuye')); });
+document.querySelectorAll('button[data-k]').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); touches.add(k); b.classList.add('appuye'); appui(k); });
+  const lacher = () => { touches.delete(k); b.classList.remove('appuye'); };
+  b.addEventListener('pointerup', lacher); b.addEventListener('pointercancel', lacher); b.addEventListener('lostpointercapture', lacher);
+});
+// toucher l'écran : le père Noël suit le doigt ; un tap lance la partie
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); initAudio();
+  if (ecran !== 'jeu') { appui('start'); return; }
+  cv.setPointerCapture(e.pointerId); suivre(e);
+});
+cv.addEventListener('pointermove', e => { if (cv.hasPointerCapture(e.pointerId)) suivre(e); });
+const finSuivi = () => { cibleDoigt = null; };
+cv.addEventListener('pointerup', finSuivi); cv.addEventListener('pointercancel', finSuivi);
+function suivre(e) { const r = cv.getBoundingClientRect(); cibleDoigt = (e.clientX - r.left) / r.width * W - 8; }
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden && ecran === 'jeu') { ecran = 'pause'; musique(false); } });
+</script>
+</body>
+</html>
